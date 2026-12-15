@@ -356,6 +356,15 @@ const CYBER_INTEL_IDS = new Set([
   "darkreading",
   "msrc",
   "cert-eu",
+  "circl-certfr",
+  "circl-certfr-alert",
+  "circl-redhat",
+  "circl-cisco",
+  "circl-siemens",
+  "circl-certbund",
+  "circl-ncscnl",
+  "circl-github",
+  "circl-ossf",
 ]);
 const SECURITY_HANDLES = new Set(
   INTEL_FEEDS.filter((feed) => feed.pack === "security" && CYBER_INTEL_IDS.has(feed.id)).map((feed) => feed.id),
@@ -364,7 +373,7 @@ const SECURITY_TYPES = new Set(["cert", "vendor", "research"]);
 const SECURITY_CATEGORY_RE =
   /secur|cert|vulnerab|threat|endpoint|edr|siem|firewall|privileged|identity|email security|devops|malware|advisor|exploit/i;
 const SECURITY_FEED_RE =
-  /cisa\.gov|ncsc\.|cert\.|csirt|isc\.sans|krebsonsecurity|bleepingcomputer|thehackernews|darkreading|securityweek|therecord\.media|zerodayinitiative|msrc|talosintelligence|unit42|mandiant|threatpost|schneier|welivesecurity|sophos|crowdstrike|sentinelone|rapid7|tenable|qualys|splunk.*advis/i;
+  /cisa\.gov|ncsc\.|cert\.|csirt|isc\.sans|krebsonsecurity|bleepingcomputer|thehackernews|darkreading|securityweek|therecord\.media|zerodayinitiative|msrc|talosintelligence|unit42|mandiant|threatpost|schneier|welivesecurity|sophos|crowdstrike|sentinelone|rapid7|tenable|qualys|splunk.*advis|vulnerability\.circl\.lu/i;
 
 export function isSportsHint(hint?: TopicHint | null) {
   if (!hint) return false;

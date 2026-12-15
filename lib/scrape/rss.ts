@@ -1,6 +1,8 @@
 import * as cheerio from "cheerio";
 import Parser from "rss-parser";
 import { classifyItem } from "../classify";
+import { enrichCirclItems } from "../circl-fetch";
+import { isCirclFeedUrl } from "../circl";
 import { repairRssFeedUrl } from "../feed-url-repair";
 import { fetchRssXml, fetchText, UA } from "../http";
 import type { DiscoveredSource, ScrapeResult, ScrapedItem } from "../types";
@@ -94,7 +96,9 @@ export async function fetchRss(feedUrl: string): Promise<ScrapedItem[]> {
   feedUrl = repairRssFeedUrl(feedUrl);
   const xml = await fetchRssXml(feedUrl);
   const feed = await parseFeedXml(xml);
-  return asItems(feed, feedUrl);
+  const items = asItems(feed, feedUrl);
+  if (!isCirclFeedUrl(feedUrl)) return items;
+  return enrichCirclItems(feedUrl, items);
 }
 
 export async function scrapeRssUrl(url: string): Promise<ScrapeResult> {

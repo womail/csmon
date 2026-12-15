@@ -29,6 +29,9 @@ function source(partial: Partial<Source>): Source {
 test("intel layers get explicit types", () => {
   assert.equal(deriveSourceType(source({ handle: "cisa" })), "cert");
   assert.equal(deriveSourceType(source({ handle: "msrc" })), "vendor");
+  assert.equal(deriveSourceType(source({ handle: "circl-certfr" })), "cert");
+  assert.equal(deriveSourceType(source({ handle: "circl-redhat" })), "vendor");
+  assert.equal(deriveSourceType(source({ handle: "circl-ossf" })), "research");
   assert.equal(deriveSourceType(source({ handle: "krebs" })), "blog");
   assert.equal(deriveSourceType(source({ handle: "cfr" })), "think_tank");
 });

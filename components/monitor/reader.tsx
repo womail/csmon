@@ -39,6 +39,7 @@ import { ExternalLinkRow } from "@/components/monitor/external-link-row";
 import { VulnResponsePanel } from "@/components/monitor/vuln-response-panel";
 import { NvdPanel } from "@/components/monitor/nvd-panel";
 import { OsvPanel } from "@/components/monitor/osv-panel";
+import { CirclPanel } from "@/components/monitor/circl-panel";
 import {
   articleDisplayBlocks,
   blocksPlainText,
@@ -821,6 +822,15 @@ export function ReaderPane({
               <p className="mt-1 text-[10px] text-slate-400">Updating NVD…</p>
             ) : null}
             <OsvPanel cveKey={nvdCveKey} onFollow={onFollow} />
+            <CirclPanel
+              cveKey={nvdCveKey}
+              kevIds={kevHits.map((entry) => entry.cveId)}
+              sources={[...sources.values()]}
+              items={story.items}
+              onFollow={onFollow}
+              onSource={onSource}
+              onCve={onCve}
+            />
           </>
         ) : null}
 
