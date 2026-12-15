@@ -21,6 +21,7 @@ import {
   splitPrefix,
   type IndexEntry,
 } from "@/lib/palette-index";
+import { reportPhraseFromCommand } from "@/lib/report-brief";
 import { SOURCE_TYPE_LABEL, isSourceType } from "@/lib/source-types";
 
 export type PaletteAction =
@@ -38,6 +39,7 @@ export type PaletteAction =
   | { kind: "open-saved"; tab: "filters" | "briefing" | "watches" }
   | { kind: "saved-filter"; filters: BoardFilters }
   | { kind: "open-reports" }
+  | { kind: "make-report"; phrase: string }
   | { kind: "open-user-guide" }
   | { kind: "facet"; facet: FacetInput; label: string; mode: FacetMode }
   | { kind: "trail"; index: number };
@@ -85,7 +87,7 @@ const CHEATSHEET = [
   { keys: "h", action: "Hide focused card" },
   { keys: "u", action: "Undo last hide/read" },
   { keys: "r", action: "Send focused story to the open report" },
-  { keys: "1–9", action: "Jump desks (Home through Flights)" },
+  { keys: "1–8", action: "Jump desks (Home through Reports)" },
   { keys: "[ / ]", action: "Previous / next view on the trail" },
   { keys: "Palette Enter", action: "Add as filter" },
   { keys: "Palette Shift+Enter", action: "Open dossier" },
@@ -155,6 +157,7 @@ export function CommandPalette({
       { id: "open-saved", label: "Saved views…", hint: "filters", action: { kind: "open-saved", tab: "filters" } },
       { id: "watch-current", label: "Watch this query…", hint: "watchlist", action: { kind: "watch-current" } },
       { id: "open-reports", label: "Open Reports desk", hint: "briefings", action: { kind: "open-reports" } },
+      { id: "make-report", label: "Make me a report of…", hint: "keywords", action: { kind: "make-report", phrase: "" } },
       { id: "user-guide", label: "User guide (screenshots)", hint: "/help", action: { kind: "open-user-guide" } },
       { id: "help", label: "Keyboard cheatsheet", hint: "?", action: { kind: "help" } },
     ];
@@ -234,7 +237,18 @@ export function CommandPalette({
     }
     const commands = list.filter((row) => `${row.label} ${row.hint}`.toLowerCase().includes(needle)).slice(0, 8);
     const facets = rankEntries(facetIndex, q, { recent, limit: 22 }).map((entry) => facetRow(entry));
-    return [...commands, ...facets];
+    const asked = reportPhraseFromCommand(q);
+    if (asked == null) return [...commands, ...facets];
+    return [
+      {
+        id: "make-report-of",
+        label: asked ? `Make a report of “${asked}”` : "Make me a report of…",
+        hint: "keywords",
+        action: { kind: "make-report" as const, phrase: asked },
+      },
+      ...commands,
+      ...facets,
+    ];
   }, [briefing, customDesks, facetIndex, oftenWith, q, recent, savedFilters, trail, unreadOnly, watches]);
 
   const [index, setIndex] = useState(0);

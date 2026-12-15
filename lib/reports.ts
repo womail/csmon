@@ -57,6 +57,8 @@ export type Report = {
   status: ReportStatus;
   createdAt: number;
   updatedAt: number;
+  /** Sourced introduction to the elements in this report. */
+  synopsis?: string;
   stories: ReportStory[];
 };
 
@@ -340,12 +342,14 @@ function hydrate(raw: Partial<Report>): Report | null {
   const stories = Array.isArray(raw.stories)
     ? raw.stories.map(hydrateStory).filter((row): row is ReportStory => row != null).slice(0, MAX_STORIES)
     : [];
+  const synopsis = typeof raw.synopsis === "string" ? raw.synopsis.trim().slice(0, 4000) : "";
   return {
     id: raw.id,
     title: raw.title.trim().slice(0, 80) || "Untitled report",
     status: asStatus(raw.status),
     createdAt: typeof raw.createdAt === "number" ? raw.createdAt : Date.now(),
     updatedAt: typeof raw.updatedAt === "number" ? raw.updatedAt : Date.now(),
+    synopsis: synopsis || undefined,
     stories,
   };
 }
@@ -432,6 +436,30 @@ export function archivedReports(rows: Report[]) {
 export function findReport(id: string | null | undefined, rows?: Report[]) {
   if (!id) return null;
   return (rows ?? loadReports()).find((row) => row.id === id) ?? null;
+}
+
+export function createCompiledReport(
+  title: string,
+  stories: ReportStory[],
+  synopsis: string,
+  existing?: Report[],
+) {
+  const kept = stories.slice(0, MAX_STORIES);
+  if (!kept.length) return null;
+  const now = Date.now();
+  const next: Report = {
+    id: `r-${now.toString(36)}`,
+    title: title.trim().slice(0, 80) || "Untitled report",
+    status: "open",
+    createdAt: now,
+    updatedAt: now,
+    synopsis: synopsis.trim().slice(0, 4000) || undefined,
+    stories: kept,
+  };
+  const rows = [next, ...(existing ?? loadReports())].slice(0, MAX_REPORTS);
+  saveReports(rows);
+  saveActiveReportId(next.id);
+  return { rows, report: next };
 }
 
 export function createReport(title: string, story: ReportStory, existing?: Report[]) {

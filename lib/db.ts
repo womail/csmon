@@ -232,6 +232,10 @@ const MIGRATIONS: { name: string; sql: string }[] = [
          OR url LIKE '%reddit.com/%';
     `,
   },
+  {
+    name: "012_report_synopsis",
+    sql: "",
+  },
 ];
 
 const TOPIC_LOCK_COLUMNS: { table: string; column: string; ddl: string }[] = [
@@ -328,6 +332,8 @@ function applyMigrations(db: DatabaseSync) {
       ensureTopicLockColumns(db);
     } else if (migration.name === "009_source_category") {
       ensureSourceCategoryColumns(db, true);
+    } else if (migration.name === "012_report_synopsis") {
+      addColumnIfMissing(db, "reports", "synopsis", "synopsis TEXT");
     } else {
       db.exec(migration.sql);
     }
@@ -347,6 +353,7 @@ function applyMigrations(db: DatabaseSync) {
   }
   if (applied.has("008_topic_lock")) ensureTopicLockColumns(db);
   if (applied.has("009_source_category")) ensureSourceCategoryColumns(db, true);
+  if (applied.has("012_report_synopsis")) addColumnIfMissing(db, "reports", "synopsis", "synopsis TEXT");
 }
 
 function ensureFetchHealthColumns(db: DatabaseSync) {

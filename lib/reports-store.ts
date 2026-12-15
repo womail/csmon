@@ -27,6 +27,7 @@ export function listStoredReports(): Report[] {
     status: "open" | "archived";
     created_at: number;
     updated_at: number;
+    synopsis: string | null;
   }[];
   if (!heads.length) return [];
   const stories = db
@@ -49,6 +50,7 @@ export function listStoredReports(): Report[] {
     status: row.status,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
+    synopsis: row.synopsis?.trim() || undefined,
     stories: (byReport.get(row.id) ?? []).slice(0, MAX_STORIES),
   }));
 }
@@ -60,14 +62,21 @@ export function replaceStoredReports(rows: Report[]) {
     db.exec("DELETE FROM report_stories");
     db.exec("DELETE FROM reports");
     const insReport = db.prepare(
-      `INSERT INTO reports (id, title, status, created_at, updated_at) VALUES (?, ?, ?, ?, ?)`,
+      `INSERT INTO reports (id, title, status, created_at, updated_at, synopsis) VALUES (?, ?, ?, ?, ?, ?)`,
     );
     const insStory = db.prepare(
       `INSERT INTO report_stories (id, report_id, item_id, position, snapshot, created_at)
        VALUES (?, ?, ?, ?, ?, ?)`,
     );
     for (const report of keep) {
-      insReport.run(report.id, report.title, report.status, report.createdAt, report.updatedAt);
+      insReport.run(
+        report.id,
+        report.title,
+        report.status,
+        report.createdAt,
+        report.updatedAt,
+        report.synopsis?.trim() || null,
+      );
       report.stories.slice(0, MAX_STORIES).forEach((story, position) => {
         insStory.run(
           `${report.id}:${story.id}`,

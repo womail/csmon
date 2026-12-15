@@ -572,6 +572,22 @@ export function listItems(limit = 500): Item[] {
   );
 }
 
+/** Enabled-source items with a publish time at or after `start`. Null start is the newest stored items. */
+export function listItemsPublishedSince(start: number | null, limit: number): Item[] {
+  if (start == null) return listItems(limit);
+  return hydrateItems(
+    getDb()
+      .prepare(
+        `${ITEM_SELECT}
+         JOIN sources ON sources.id = items.source_id
+         WHERE sources.enabled = 1 AND items.published_at >= ?
+         ORDER BY items.published_at DESC
+         LIMIT ?`,
+      )
+      .all(start, limit) as ItemRow[],
+  );
+}
+
 export function listItemsByIds(ids: number[]): Item[] {
   if (!ids.length) return [];
   const placeholders = ids.map(() => "?").join(",");

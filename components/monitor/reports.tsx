@@ -6,11 +6,13 @@ import {
   ArchiveRestore,
   ArrowDown,
   ArrowUp,
+  Download,
   Pencil,
   Printer,
   Trash2,
 } from "lucide-react";
 import { Ago } from "@/components/monitor/ago";
+import { ReportComposer } from "@/components/monitor/report-composer";
 import { Tip } from "@/components/monitor/tip";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -28,6 +30,9 @@ import {
   reportConfidenceLabel,
   type ReportConfidence,
 } from "@/lib/report-confidence";
+import type { BoardFilters } from "@/lib/board-state";
+import { reportDownloadName, reportMarkdown } from "@/lib/report-brief";
+import type { Source } from "@/lib/types";
 import {
   applyArticlesToReportStory,
   archivedReports,
@@ -51,11 +56,19 @@ export function ReportsDesk({
   selectedId,
   onSelect,
   onChange,
+  scope,
+  phrase,
+  requestNonce,
+  sources,
 }: {
   reports: Report[];
   selectedId: string | null;
   onSelect: (id: string | null) => void;
   onChange: (rows: Report[]) => void;
+  scope: BoardFilters;
+  phrase: string;
+  requestNonce: number;
+  sources: Source[];
 }) {
   const selected = reports.find((row) => row.id === selectedId) ?? null;
   const live = openReports(reports);
@@ -74,10 +87,21 @@ export function ReportsDesk({
 
   return (
     <div className="space-y-4 p-3">
+      <ReportComposer
+        scope={scope}
+        phrase={phrase}
+        requestNonce={requestNonce}
+        sources={sources}
+        reports={reports}
+        onCreated={(rows, id) => {
+          onChange(rows);
+          onSelect(id);
+        }}
+      />
       <div>
         <div className="text-[11px] font-semibold tracking-wide text-slate-400 uppercase">Reports</div>
         <p className="mt-1 max-w-xl text-[12px] text-slate-600">
-          Briefings you build from Read in place. Open a story, send it to a report, then keep adding.
+          Briefings you build from Read in place, or from “Make me a report of…”. Open a story, send it to a report, then keep adding.
           Each story keeps the full page extract — CVEs, recommendations, vendor links — not just the RSS
           blurb. Print saves as PDF from the browser dialog.
         </p>
@@ -229,6 +253,16 @@ function ReportView({
     setEditing(false);
   }
 
+  function downloadText(filename: string, text: string, type: string) {
+    const blob = new Blob([text], { type: `${type};charset=utf-8` });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = filename;
+    link.click();
+    URL.revokeObjectURL(url);
+  }
+
   function printPdf() {
     const root = document.documentElement;
     root.classList.add("print-report");
@@ -278,9 +312,17 @@ function ReportView({
           <Trash2 className="size-3" />
           Delete
         </Button>
-        <Button size="xs" onClick={printPdf}>
+        <Button size="xs" onClick={printPdf} title="Opens the print dialog. Choose Save as PDF.">
           <Printer className="size-3" />
-          Print to PDF
+          Download PDF
+        </Button>
+        <Button
+          size="xs"
+          variant="outline"
+          onClick={() => downloadText(reportDownloadName(report.title, "md"), reportMarkdown(report), "text/markdown")}
+        >
+          <Download className="size-3" />
+          Download Markdown
         </Button>
         <div className="ml-auto flex gap-1 rounded-md border border-slate-200 p-0.5">
           <button
@@ -347,6 +389,16 @@ function ReportView({
           {" · "}
           updated <Ago ts={report.updatedAt} />
         </p>
+        {report.synopsis ? (
+          <section className="mt-3">
+            <h2 className="text-[11px] font-semibold tracking-wide text-slate-400 uppercase">Synopsis</h2>
+            <div className="mt-1 space-y-2 text-[14px] leading-relaxed text-slate-800">
+              {report.synopsis.split(/\n\n+/).map((paragraph) => (
+                <p key={paragraph.slice(0, 48)}>{paragraph}</p>
+              ))}
+            </div>
+          </section>
+        ) : null}
       </header>
 
       {report.stories.length === 0 ? (

@@ -436,6 +436,11 @@ export function Monitor({
   const [gdeltQueries, setGdeltQueries] = useState<GdeltQuery[]>(DEFAULT_GDELT_QUERIES);
   const [reports, setReports] = useState<Report[]>([]);
   const [openReportId, setOpenReportId] = useState<string | null>(null);
+  const [reportRequest, setReportRequest] = useState<{
+    phrase: string;
+    scope: BoardFilters;
+    nonce: number;
+  } | null>(null);
   const [readerWidth, setReaderWidth] = useState(READER_WIDTH_DEFAULT);
   const [boardSort, setBoardSort] = useState<BoardSort>("newest");
   const [topicOverrides, setTopicOverrides] = useState<Record<string, { topics: string[]; updatedAt: number }>>(
@@ -3664,6 +3669,10 @@ export function Monitor({
                   saveActiveReportId(id);
                 }}
                 onChange={handleReportsChange}
+                scope={reportRequest?.scope ?? filtersSnapshot()}
+                phrase={reportRequest?.phrase ?? query}
+                requestNonce={reportRequest?.nonce ?? 0}
+                sources={state.sources}
               />
             ) : viewDesk === "sources" ? (
               <div className={`board p-2 ${compact ? "board-compact" : ""}`}>
@@ -4428,6 +4437,10 @@ export function Monitor({
           if (action.kind === "apply-briefing") void applyMyBriefing(action.profile);
           if (action.kind === "saved-filter") applyFilters(action.filters);
           if (action.kind === "open-reports") changeDesk("reports");
+          if (action.kind === "make-report") {
+            setReportRequest({ phrase: action.phrase, scope: filtersSnapshot(), nonce: Date.now() });
+            changeDesk("reports");
+          }
           if (action.kind === "open-user-guide") {
             window.open("/help", "_blank", "noopener,noreferrer");
             setPaletteOpen(false);
