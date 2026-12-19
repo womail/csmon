@@ -2,7 +2,7 @@
 
 FROM docker.io/library/ubuntu:25.10 AS ubuntu-node
 ENV DEBIAN_FRONTEND=noninteractive
-ENV NODE_VERSION=22.20.0
+ENV NODE_VERSION=22.24.0
 RUN apt-get update \
   && apt-get install -y --no-install-recommends ca-certificates curl xz-utils \
   && arch="$(dpkg --print-architecture)" \

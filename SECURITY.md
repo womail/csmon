@@ -55,6 +55,7 @@ Leaflet still needs `style-src 'unsafe-inline'` and OpenStreetMap raster tiles i
 ### Supply chain
 
 - pnpm is pinned in `package.json` (`packageManager`).
+- The Docker image pins Node **22.24.0** (`NODE_VERSION` in `Dockerfile`).
 - `pnpm generate-sbom` writes CycloneDX 1.6 and SPDX to `sbom/` (pnpm 12's built-in `pnpm sbom`).
 - Dependabot watches npm, Docker, and GitHub Actions.
 - `iconv-lite` is overridden to 0.7.3 in `pnpm-workspace.yaml` so cheerio’s encoding stack resolves a complete package.

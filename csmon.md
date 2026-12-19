@@ -225,6 +225,7 @@ Rows past their keep window are purged on read. The Sources desk shows live entr
 
 - pnpm 12.5.1 (`packageManager` in `package.json`)
 - Next.js 16 App Router (standalone output for Docker)
+- Docker image Node **22.24.0** (`NODE_VERSION` in `Dockerfile`; 22.x LTS)
 - SQLite via Node `node:sqlite` (`$CSMON_DATA_DIR/csmon.sqlite`, default `data/csmon.sqlite`)
 - Bluesky public AppView
 - RSS/Atom, HTML article extract (**Readability** + cheerio fallback, links/meta still from DOM)

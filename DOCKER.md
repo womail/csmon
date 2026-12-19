@@ -1,6 +1,6 @@
 # Docker
 
-csmon runs as a container built on official **Ubuntu Server 24.04** (`docker.io/library/ubuntu:24.04`). Compose pulls that image, installs Node 22, builds the Next.js standalone server, and starts it. SQLite lives on a volume. The published port is **localhost only**.
+csmon runs as a container built on official **Ubuntu Server 24.04** (`docker.io/library/ubuntu:24.04`). Compose pulls that image, installs Node **22.24.0** (current 22.x LTS security release), builds the Next.js standalone server, and starts it. SQLite lives on a volume. The published port is **localhost only**.
 
 ## Legacy Docker Machine (Docker VM)
 
