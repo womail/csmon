@@ -104,37 +104,14 @@ export function homeCity(name: string | null | undefined) {
   return HOME_CITIES.find((row) => row.name.toLowerCase() === name.toLowerCase()) ?? null;
 }
 
-export function kmBetween(aLat: number, aLng: number, bLat: number, bLng: number) {
-  const toRad = (deg: number) => (deg * Math.PI) / 180;
-  const dLat = toRad(bLat - aLat);
-  const dLng = toRad(bLng - aLng);
-  const sinLat = Math.sin(dLat / 2);
-  const sinLng = Math.sin(dLng / 2);
-  const h =
-    sinLat * sinLat + Math.cos(toRad(aLat)) * Math.cos(toRad(bLat)) * sinLng * sinLng;
-  return 6371 * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
-}
-
-export function bboxAround(lat: number, lng: number, km: number) {
-  const dLat = km / 111.32;
-  const dLng = km / (111.32 * Math.max(0.2, Math.cos((lat * Math.PI) / 180)));
-  return {
-    lamin: lat - dLat,
-    lamax: lat + dLat,
-    lomin: lng - dLng,
-    lomax: lng + dLng,
-  };
-}
-
 export type MapMarker = {
   id: string;
   name: string;
   lat: number;
   lng: number;
-  kind: "place" | "quake" | "weather" | "war" | "unrest" | "source" | "flight";
+  kind: "place" | "quake" | "weather" | "war" | "unrest" | "source";
   count?: number;
   hint?: string;
-  heading?: number | null;
   /** Set when this pin is one story, so a zoomed-in cluster can open it. */
   storyId?: string;
   /** Event time, so the map scrubber can hide pins that have not happened yet. */

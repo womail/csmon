@@ -253,7 +253,7 @@ App: `http://10.1.1.244:3000` (or `http://$(docker-machine ip "$DOCKER_MACHINE")
 
 - Docker Engine 24+ with Compose v2
 - About 1 GB disk for the first build
-- Outbound HTTPS from the container (RSS, CISA KEV, OpenSky, Node tarball during build)
+- Outbound HTTPS from the container (RSS, CISA KEV, Node tarball during build)
 
 ## Deploy
 

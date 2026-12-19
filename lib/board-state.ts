@@ -83,7 +83,6 @@ export const DESKS: { id: Desk; label: string; hint: string }[] = [
   { id: "people", label: "People", hint: "Authors and voices" },
   { id: "documents", label: "Documents", hint: "Reports and PDFs" },
   { id: "reports", label: "Reports", hint: "Briefings you compile" },
-  { id: "flights", label: "Flights", hint: "Live ADS-B" },
   { id: "advisories", label: "Advisories", hint: "Cyber desk" },
   { id: "patch", label: "Patch", hint: "CISA KEV" },
   { id: "feeds", label: "Feeds", hint: "RSS by category" },

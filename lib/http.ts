@@ -106,11 +106,6 @@ export async function fetchJson<T>(url: string, timeoutMs = 12000): Promise<T> {
   return JSON.parse(text) as T;
 }
 
-export async function fetchLiveJson<T>(url: string, timeoutMs = 12000): Promise<T> {
-  const text = await cachedGet(`live:${url}`, "live", url, "application/json", timeoutMs, 2_000_000);
-  return JSON.parse(text) as T;
-}
-
 export async function fetchText(url: string, timeoutMs = 10000): Promise<string> {
   return cachedGet(
     `html:${url}`,

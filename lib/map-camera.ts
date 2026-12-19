@@ -1,6 +1,6 @@
 import { MAP_TILE_MAX_ZOOM } from "./map-tiles";
 
-/** Page-URL camera. These names are not board filters; flights and weather use them only on their own API calls. */
+/** Page-URL camera. These names are the map view, not board filters. */
 export const MAP_CAMERA_KEYS = ["lat", "lng", "z"] as const;
 
 export type MapCamera = {

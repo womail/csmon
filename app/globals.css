@@ -2244,10 +2244,6 @@
   stroke: #0f172a;
 }
 
-.geo-map-fast-plane.is-active path {
-  filter: drop-shadow(0 0 2px rgba(15, 23, 42, 0.35));
-}
-
 .map-panel {
   display: flex;
   flex-direction: column;
@@ -2656,31 +2652,6 @@
   border-radius: 10px;
   background: var(--card);
   box-shadow: 0 20px 50px rgb(15 23 42 / 0.25);
-}
-
-.aircraft-icon {
-  background: none !important;
-  border: none !important;
-}
-
-.aircraft-rot {
-  display: grid;
-  place-items: center;
-  filter: drop-shadow(0 1px 1px rgb(15 23 42 / 0.45));
-}
-
-.aircraft-rot svg {
-  width: 100%;
-  height: 100%;
-  fill: #1d4ed8;
-  stroke: #fff;
-  stroke-width: 1.6;
-  paint-order: stroke fill;
-}
-
-.aircraft-icon.is-active .aircraft-rot svg {
-  fill: #0f172a;
-  stroke: #fde68a;
 }
 
 html.dark .bg-white {

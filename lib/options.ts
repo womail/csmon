@@ -4,7 +4,7 @@ import {
 } from "./board-limit";
 import { detectBrowserLanguage, normalizeLang } from "./lang";
 import { applyPalette, resolvePalette, type PaletteMode } from "./theme";
-import type { Desk, TimeRange } from "./types";
+import { isDeskId, type Desk, type TimeRange } from "./types";
 
 export type UserOptions = {
   defaultDesk: Desk;
@@ -66,6 +66,7 @@ export function loadOptions(): UserOptions {
     delete parsed.redditOAuthClientId;
     delete parsed.redditOAuthClientSecret;
     const merged = { ...DEFAULT_OPTIONS, ...parsed };
+    if (!isDeskId(merged.defaultDesk)) merged.defaultDesk = "home";
     if (!parsed.homeLanguage) merged.homeLanguage = detectBrowserLanguage();
     else merged.homeLanguage = normalizeLang(parsed.homeLanguage) || "en";
     merged.palette = resolvePalette(parsed.palette);

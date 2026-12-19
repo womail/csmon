@@ -42,7 +42,7 @@ export function connectionsFor(
 
 ## UI
 
-1. **Often with** row, under the Active row, whenever at least one facet is on. Up to 8 chips across kinds, e.g. `Ukraine 42`, `NATO 12`, `Volt Typhoon 5`, `CERT 9`. Each chip has the kind icon. Click adds the facet (AND). Alt-click (and right-click → Exclude) adds it negated. Tooltip: "42 of 63 stories in this view also mention Ukraine — 3.1× more often than across all stories in the range." Hidden on Patch, Reports, Flights.
+1. **Often with** row, under the Active row, whenever at least one facet is on. Up to 8 chips across kinds, e.g. `Ukraine 42`, `NATO 12`, `Volt Typhoon 5`, `CERT 9`. Each chip has the kind icon. Click adds the facet (AND). Alt-click (and right-click → Exclude) adds it negated. Tooltip: "42 of 63 stories in this view also mention Ukraine — 3.1× more often than across all stories in the range." Hidden on Patch and Reports.
 2. **Connected** panel in Read in place (`components/monitor/reader.tsx`), above Similar articles: every person, org, place, vendor, and CVE in the story, each with "12 other stories in range" and a disclosure listing the top 3 headlines. Buttons per row: **Filter**, **Dossier**, **Watch**. Threat actors show "attributed to Russia" (task 07). Vendors show "2 in KEV · in your stack" when the vendor matches Options → stack.
 3. **Entity dossier** — generalise the place and source dossier panes into `components/monitor/entity-pane.tsx` with `kind` + `value`. URL `?dossier=org:APT28` (parse/serialize in `lib/board-state.ts`). Sections:
    - Header: name, kind, role/aliases, attributed country, **Filter**, **Exclude**, **Watch**, **Save as live filter**, **Add all to report**.

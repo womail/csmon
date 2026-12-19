@@ -127,7 +127,6 @@ export function SituationMap({
   const placeChips = useMemo(() => {
     const counts = new Map<string, { name: string; count: number; kind: MapMarker["kind"]; marker: MapMarker }>();
     for (const marker of shownMarkers) {
-      if (marker.kind === "flight") continue;
       const row = counts.get(marker.name);
       if (row) row.count += marker.count ?? 1;
       else counts.set(marker.name, { name: marker.name, count: marker.count ?? 1, kind: marker.kind, marker });

@@ -47,8 +47,6 @@ import { SourceContextMenu } from "@/components/monitor/source-context-menu";
 import { RssLibrary } from "@/components/rss/library";
 import { PlacePane } from "@/components/monitor/place-pane";
 import { SourcePane } from "@/components/monitor/source-pane";
-import { placeMarkers } from "@/components/monitor/map";
-
 const SituationMap = dynamic(
   () => import("@/components/monitor/situation-map").then((mod) => ({ default: mod.SituationMap })),
   { ssr: false, loading: () => <MapSlot /> },
@@ -82,8 +80,7 @@ import {
 import { copyCardLink } from "@/lib/card-link";
 import { tagStyle } from "@/lib/colors";
 import { documentsFromItems, isDocumentItem } from "@/lib/documents";
-import type { AircraftProfile, Flight } from "@/lib/flights";
-import { coordsForPlace, homeCity, type MapMarker } from "@/lib/geo";
+import { coordsForPlace } from "@/lib/geo";
 import { markersForStories } from "@/lib/story-markers";
 import { matchesStack, type KevEntry, type PatchRisk } from "@/lib/kev";
 import { matchesLane, type SituationLane } from "@/lib/lanes";
@@ -238,7 +235,6 @@ import {
   type Report,
   addHighlightToReport,
 } from "@/lib/reports";
-import { uniqueById, type WeatherEvent } from "@/lib/weather";
 import type { NaturalEvent, OutageRow } from "@/lib/hazards";
 import { SourcesTable } from "@/components/monitor/sources-table";
 import {
@@ -271,13 +267,6 @@ const ReaderPane = dynamic(
 );
 const ReportsDesk = dynamic(() =>
   import("@/components/monitor/reports").then((mod) => ({ default: mod.ReportsDesk })),
-);
-const FlightDesk = dynamic(
-  () => import("@/components/monitor/flights").then((mod) => ({ default: mod.FlightDesk })),
-  { ssr: false, loading: () => <div className="geo-map-skeleton min-h-[420px]">Loading flights…</div> },
-);
-const AircraftPane = dynamic(() =>
-  import("@/components/monitor/flights").then((mod) => ({ default: mod.AircraftPane })),
 );
 const ScrapeDialog = dynamic(() =>
   import("@/components/monitor/scrape-dialog").then((mod) => ({ default: mod.ScrapeDialog })),
@@ -402,16 +391,11 @@ export function Monitor({
   const [quakes, setQuakes] = useState<QuakeEvent[]>([]);
   const [naturalEvents, setNaturalEvents] = useState<NaturalEvent[]>([]);
   const [outages, setOutages] = useState<OutageRow[]>([]);
-  const [flights, setFlights] = useState<Flight[]>([]);
-  const [flightError, setFlightError] = useState<string | null>(null);
-  const [selectedFlight, setSelectedFlight] = useState<Flight | null>(null);
-  const [aircraft, setAircraft] = useState<AircraftProfile | null>(null);
   const [openSourceId, setOpenSourceId] = useState<number | null>(null);
   const [customDesks, setCustomDesks] = useState<UserDesk[]>([]);
   const [deskEditorOpen, setDeskEditorOpen] = useState(false);
   const [editingDesk, setEditingDesk] = useState<UserDesk | null>(null);
   const [homePlace, setHomePlace] = useState("Dublin");
-  const [weatherEvents, setWeatherEvents] = useState<WeatherEvent[]>([]);
   const [followOpen, setFollowOpen] = useState(true);
   const [skippedFollow, setSkippedFollow] = useState<string[]>([]);
   const [boardItemLimit, setBoardItemLimit] = useState(() => loadOptions().boardItemLimit);
@@ -528,8 +512,6 @@ export function Monitor({
     const params = new URLSearchParams(window.location.search);
     if (!params.get("desk") && opts.defaultDesk !== "home") setDesk(opts.defaultDesk);
     if (!params.get("range") && opts.defaultRange !== "24h") setRange(opts.defaultRange);
-    const city = homeCity(opts.homePlace || "Dublin");
-    const near = city ? `lat=${city.lat}&lng=${city.lng}&km=100&place=${encodeURIComponent(city.name)}` : "";
     (async () => {
       try {
         const empty = initial.sources.filter((source) => source.enabled).length === 0;
@@ -563,25 +545,10 @@ export function Monitor({
             setOutages(data.outages ?? []);
           })
           .catch(() => {});
-        const [quakeRes, flightRes, weatherRes] = await Promise.all([
-          apiFetch("/api/quakes"),
-          apiFetch(`/api/flights${near ? `?${near}` : ""}`),
-          apiFetch(`/api/weather${near ? `?${near}` : ""}`),
-        ]);
+        const quakeRes = await apiFetch("/api/quakes");
         if (quakeRes.ok) {
           const data = (await quakeRes.json()) as { quakes?: QuakeEvent[] };
           if (!cancelled) setQuakes(data.quakes ?? []);
-        }
-        if (flightRes.ok) {
-          const data = (await flightRes.json()) as { flights?: Flight[] };
-          if (!cancelled) setFlights(data.flights ?? []);
-        } else if (flightRes.status) {
-          const data = (await flightRes.json().catch(() => ({}))) as { error?: string };
-          if (!cancelled) setFlightError(data.error ?? "ADS-B unavailable");
-        }
-        if (weatherRes.ok) {
-          const data = (await weatherRes.json()) as { events?: WeatherEvent[] };
-          if (!cancelled) setWeatherEvents(uniqueById(data.events ?? []));
         }
       } catch {
         /* options bootstrap is best-effort */
@@ -1816,77 +1783,10 @@ export function Monitor({
     setPerson((current) => (current === name ? null : name));
   }
 
-  async function loadFlights() {
-    setBusy(true);
-    setFlightError(null);
-    try {
-      const city = homeCity(homePlace);
-      const qs = city ? `?lat=${city.lat}&lng=${city.lng}&km=100` : "";
-      const res = await apiFetch(`/api/flights${qs}`);
-      const data = (await res.json()) as { flights?: Flight[]; error?: string };
-      if (!res.ok) throw new Error(data.error || "ADS-B failed");
-      setFlights(data.flights ?? []);
-    } catch (err) {
-      setFlightError(err instanceof Error ? err.message : "ADS-B failed");
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function loadWeather() {
-    try {
-      const city = homeCity(homePlace);
-      const qs = city
-        ? `?lat=${city.lat}&lng=${city.lng}&place=${encodeURIComponent(city.name)}`
-        : "";
-      const res = await apiFetch(`/api/weather${qs}`);
-      if (!res.ok) return;
-      const data = (await res.json()) as { events?: WeatherEvent[] };
-      setWeatherEvents(uniqueById(data.events ?? []));
-    } catch {
-      /* weather is best-effort */
-    }
-  }
-
   function changeHomePlace(name: string) {
     setHomePlace(name);
     const opts = loadOptions();
     saveOptions({ ...opts, homePlace: name });
-    const city = homeCity(name);
-    const qs = city ? `lat=${city.lat}&lng=${city.lng}&km=100&place=${encodeURIComponent(city.name)}` : "";
-    void (async () => {
-      try {
-        const [flightRes, weatherRes] = await Promise.all([
-          apiFetch(`/api/flights${qs ? `?${qs}` : ""}`),
-          apiFetch(`/api/weather${qs ? `?${qs}` : ""}`),
-        ]);
-        if (flightRes.ok) {
-          const data = (await flightRes.json()) as { flights?: Flight[] };
-          setFlights(data.flights ?? []);
-          setFlightError(null);
-        }
-        if (weatherRes.ok) {
-          const data = (await weatherRes.json()) as { events?: WeatherEvent[] };
-          setWeatherEvents(uniqueById(data.events ?? []));
-        }
-      } catch {
-        setFlightError("ADS-B failed");
-      }
-    })();
-  }
-
-  async function openAircraft(flight: Flight) {
-    setSelectedFlight(flight);
-    setAircraft(null);
-    closeReader();
-    try {
-      const res = await apiFetch(`/api/aircraft?icao24=${encodeURIComponent(flight.icao24)}`);
-      const data = (await res.json()) as { profile?: AircraftProfile; flight?: Flight };
-      if (data.flight) setSelectedFlight(data.flight);
-      setAircraft(data.profile ?? null);
-    } catch {
-      setAircraft(null);
-    }
   }
 
   async function loadKev() {
@@ -2020,8 +1920,6 @@ export function Monitor({
 
   function openSourcePreview(id: number) {
     setOpenSourceId((current) => (current === id ? null : id));
-    setSelectedFlight(null);
-    setAircraft(null);
     closeReader();
   }
 
@@ -2040,8 +1938,6 @@ export function Monitor({
     setQuery("");
     setLayer(id);
     setOpenSourceId(id);
-    setSelectedFlight(null);
-    setAircraft(null);
     closeReader();
     if (inWindow.length === 0 && sourceItems.length > 0) setRange("all");
     if (viewDesk === "home" || viewDesk === "sources" || viewDesk === "pulse") setDesk("scan");
@@ -2076,8 +1972,6 @@ export function Monitor({
     setQuery("");
     setOpenSourceId(null);
     setPlace(next);
-    setSelectedFlight(null);
-    setAircraft(null);
     closeReader();
     if (inWindow.length === 0 && placeItems.length > 0) setRange("all");
     if (viewDesk === "home" || viewDesk === "sources" || viewDesk === "pulse") setDesk("scan");
@@ -2286,7 +2180,6 @@ export function Monitor({
     viewDesk !== "patch" &&
     viewDesk !== "sources" &&
     viewDesk !== "home" &&
-    viewDesk !== "flights" &&
     viewDesk !== "reports" &&
     viewDesk !== "feeds";
 
@@ -2326,7 +2219,7 @@ export function Monitor({
   const activeFacets = facetsFromFilters(currentFilters, { sources: byId });
   const activeFacetKey = activeFacets.map((facet) => facet.token).join("|");
   const oftenWith = useMemo(() => {
-    if (!activeFacetKey || stories.length < 3 || viewDesk === "patch" || viewDesk === "reports" || viewDesk === "flights") return [];
+    if (!activeFacetKey || stories.length < 3 || viewDesk === "patch" || viewDesk === "reports") return [];
     const exclude: EntityRef[] = activeFacets
       .filter((facet) => CONNECTION_KINDS.has(facet.kind as RefKind))
       .map((facet) => ({ kind: facet.kind as RefKind, value: facet.value }));
@@ -2583,13 +2476,8 @@ export function Monitor({
   const panePlace = dossierPlace ?? place;
   const paneSourceId = dossierSourceId && byId.get(dossierSourceId) ? dossierSourceId : openSourceId;
   const showDossierColumn =
-    viewDesk !== "flights" &&
-    (Boolean(dossierRef) || Boolean(panePlace) || (paneSourceId != null && Boolean(byId.get(paneSourceId))));
-  const showFollowRail =
-    viewDesk !== "feeds" &&
-    !openStory &&
-    !showDossierColumn &&
-    !(viewDesk === "flights" && selectedFlight);
+    Boolean(dossierRef) || Boolean(panePlace) || (paneSourceId != null && Boolean(byId.get(paneSourceId)));
+  const showFollowRail = viewDesk !== "feeds" && !openStory && !showDossierColumn;
   const workspaceMultiColumn = openStory || showDossierColumn;
 
   const investigationContextLine =
@@ -2601,11 +2489,7 @@ export function Monitor({
           ? topic || place || platform
             ? `Filtered to ${[platform, topic, place].filter(Boolean).join(" · ")}`
             : "Weather · quakes · war · unrest · click Ireland or a topic to filter"
-          : viewDesk === "flights"
-            ? homeCity(homePlace)
-              ? `${flights.length} airborne within 100 km of ${homeCity(homePlace)?.name}`
-              : `${flights.length} airborne tracks (world sample)`
-            : viewDesk === "feeds"
+          : viewDesk === "feeds"
               ? `${rssFeeds.length} RSS feeds · ${rssArticles.length} titles in this window`
             : viewDesk === "people"
               ? `${peopleTabs.news.length} in the news · ${peopleTabs.orgs.length} organisations · ${peopleTabs.bylines.length} bylines`
@@ -2642,49 +2526,6 @@ export function Monitor({
     Boolean(vendor) ||
     Boolean(ransomware) ||
     Boolean(person);
-
-  const mapMarkers: MapMarker[] = useMemo(() => {
-    const places = new Map<string, number>();
-    for (const item of items) {
-      for (const name of item.locations) places.set(name, (places.get(name) ?? 0) + 1);
-    }
-    return [
-      ...placeMarkers(
-        [...places.entries()].map(([name, count]) => ({ name, count })),
-        "place",
-      ),
-      ...quakes.slice(0, 16).map((quake) => ({
-        id: `quake-${quake.id}`,
-        name: quake.place.split(",").at(-1)?.trim() || quake.place,
-        lat: quake.lat,
-        lng: quake.lng,
-        kind: "quake" as const,
-        hint: `M${quake.mag.toFixed(1)} · ${quake.place}`,
-      })),
-      ...(viewDesk === "flights" || viewDesk === "home"
-        ? flights.map((flight) => ({
-            id: `flight-${flight.icao24}`,
-            name: flight.callsign || flight.icao24,
-            lat: flight.lat,
-            lng: flight.lng,
-            kind: "flight" as const,
-            heading: flight.heading,
-            hint: `${flight.country} · ${flight.altitude != null ? `${Math.round(flight.altitude)}m` : "airborne"}`,
-          }))
-        : []),
-      ...uniqueById(weatherEvents)
-        .filter((event) => event.lat != null && event.lng != null)
-        .slice(0, 24)
-        .map((event) => ({
-          id: `weather-${event.id}`,
-          name: event.place,
-          lat: event.lat as number,
-          lng: event.lng as number,
-          kind: "weather" as const,
-          hint: `${event.severity} · ${event.title}`,
-        })),
-    ];
-  }, [desk, flights, items, quakes, weatherEvents]);
 
   function openTrend(row: { id: string; kind: string }) {
     if (row.kind === "topic") toggleTopic(row.id);
@@ -2747,7 +2588,6 @@ export function Monitor({
         setDeskCarry({ kind: "kept", count: kept, from });
       } else setDeskCarry(null);
     }
-    if (next === "flights") void loadFlights();
   }
 
   function openCompiledReport(id: string) {
@@ -2793,7 +2633,6 @@ export function Monitor({
           weather: rangedItems.filter((item) => matchesLane(item, "weather")).length,
           people: peopleCatalog.length,
           documents: documentsFromItems(rangedItems).length,
-          flights: flights.length,
           advisories: advisoryCount,
           patch: p0,
           feeds: rssFeeds.length,
@@ -3423,7 +3262,7 @@ export function Monitor({
           }`}
         >
           <main
-            className={`min-w-0 flex-1 ${viewDesk === "flights" ? "flex min-h-0 flex-col" : ""}`}
+            className="min-w-0 flex-1"
           >
             {viewDesk === "feeds" ? (
               <RssLibrary feeds={rssFeeds} articles={rssArticles} />
@@ -3565,7 +3404,6 @@ export function Monitor({
                 catalogSources={catalogSources}
                 people={peopleCatalog}
                 quakes={quakes}
-                weatherEvents={weatherEvents}
                 naturalEvents={naturalEvents}
                 outages={outages}
                 topic={topic}
@@ -3612,19 +3450,6 @@ export function Monitor({
                 cardAnchorForStory={(story) =>
                   story.items[0] ? cardAnchorId(story.items[0].id) : undefined
                 }
-              />
-            ) : viewDesk === "flights" ? (
-              <FlightDesk
-                flights={flights}
-                selected={selectedFlight}
-                profile={aircraft}
-                error={flightError}
-                onSelect={(flight) => void openAircraft(flight)}
-                onRefresh={() => void loadFlights()}
-                busy={busy}
-                home={homeCity(homePlace)}
-                radiusKm={100}
-                onHomeChange={changeHomePlace}
               />
             ) : viewDesk === "people" ? (
               <PeopleDesk
@@ -3725,30 +3550,6 @@ export function Monitor({
             ) : (
               <>
               <div className={`board p-2 ${compact ? "board-compact" : ""}`}>
-                {viewDesk === "weather" && weatherEvents.length > 0 ? (
-                  <section className="card-tile sm:col-span-2">
-                    <div className="text-[10px] font-semibold tracking-wide text-slate-400 uppercase">
-                      Weather events
-                    </div>
-                    <div className="mt-2 space-y-1">
-                      {uniqueById(weatherEvents).slice(0, 12).map((event) => (
-                        <a
-                          key={`weather-${event.id}`}
-                          href={event.url}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="block rounded px-1 py-1 hover:bg-slate-50"
-                        >
-                          <span className="text-[12px] font-medium text-slate-800">{event.title}</span>
-                          <span className="block text-[10px] text-slate-400">
-                            {event.place} · {event.severity}
-                            {event.hint ? ` · ${event.hint}` : ""}
-                          </span>
-                        </a>
-                      ))}
-                    </div>
-                  </section>
-                ) : null}
                 {viewDesk !== "scan" ? (
                   <>
                     <HealthCard value={stats.health} fresh={stats.fresh} total={enabled.length} />
@@ -4067,16 +3868,6 @@ export function Monitor({
                 />
               </div>
             </div>
-          ) : null}
-          {!openStory && viewDesk === "flights" && selectedFlight ? (
-            <AircraftPane
-              flight={selectedFlight}
-              profile={aircraft}
-              onClose={() => {
-                setSelectedFlight(null);
-                setAircraft(null);
-              }}
-            />
           ) : null}
           {showDossierColumn ? (
             <div className="monitor-dossier-column">

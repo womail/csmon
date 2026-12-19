@@ -3,7 +3,6 @@
 import { useEffect, useRef, useState, type MutableRefObject } from "react";
 import L from "leaflet";
 import {
-  Circle,
   MapContainer,
   Marker,
   Pane,
@@ -36,20 +35,6 @@ function useDark() {
     return () => observer.disconnect();
   }, []);
   return dark;
-}
-
-function planeIcon(heading: number | null | undefined, active: boolean, size: number) {
-  const deg = Number.isFinite(heading) ? Number(heading) : 0;
-  return L.divIcon({
-    className: `aircraft-icon${active ? " is-active" : ""}`,
-    iconSize: [size, size],
-    iconAnchor: [size / 2, size / 2],
-    html: `<div class="aircraft-rot" style="width:${size}px;height:${size}px;transform:rotate(${deg}deg)">
-      <svg viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M12 1.4 14 11.2 22 14.2 13.8 14.6 13 22.2 12 20.2 11 22.2 10.2 14.6 2 14.2 10 11.2Z"/>
-      </svg>
-    </div>`,
-  });
 }
 
 function FitAndFly({
@@ -189,7 +174,7 @@ function HeatCanvas({ markers }: { markers: MapMarker[] }) {
       ctx.clearRect(0, 0, size.x, size.y);
       ctx.globalCompositeOperation = "lighter";
       for (const marker of markersRef.current) {
-        if (marker.kind === "flight" || !Number.isFinite(marker.lat) || !Number.isFinite(marker.lng)) continue;
+        if (!Number.isFinite(marker.lat) || !Number.isFinite(marker.lng)) continue;
         const point = map.latLngToContainerPoint([marker.lat, marker.lng]);
         if (point.x < -48 || point.y < -48 || point.x > size.x + 48 || point.y > size.y + 48) continue;
         const weight = Math.min(8, marker.count ?? 1);
@@ -321,9 +306,8 @@ function CountMarkers({
     resize: () => setView({ zoom: map.getZoom(), token: Date.now() }),
   });
 
-  const flights = markers.filter((marker) => marker.kind === "flight");
   const placed = markers.filter(
-    (marker) => marker.kind !== "flight" && Number.isFinite(marker.lat) && Number.isFinite(marker.lng),
+    (marker) => Number.isFinite(marker.lat) && Number.isFinite(marker.lng),
   );
   const clusters = clusterByCell(
     placed.map((marker) => {
@@ -413,14 +397,6 @@ function CountMarkers({
 
   return (
     <Pane name="markers" style={{ zIndex: 450 }}>
-      {flights.map((marker) => (
-        <Marker
-          key={`flight-${marker.id}`}
-          position={[marker.lat, marker.lng]}
-          icon={planeIcon(marker.heading, marker.id === focusId, 22)}
-          eventHandlers={{ click: () => onSelect?.(marker.name, marker) }}
-        />
-      ))}
       {pins.map((pin) => (
         <Marker
           key={`pin-${pin.id}`}
@@ -511,13 +487,6 @@ export default function GeoMapCanvas({
       {onCamera ? <CameraWatch onCamera={onCamera} /> : null}
       {onFrame ? <FrameWatch onFrame={onFrame} /> : null}
       {heat ? <HeatCanvas markers={markers} /> : null}
-      {anchor ? (
-        <Circle
-          center={[anchor.lat, anchor.lng]}
-          radius={100000}
-          pathOptions={{ color: "#1d4ed8", weight: 1, fillColor: "#3b82f6", fillOpacity: 0.05 }}
-        />
-      ) : null}
       {heat ? null : (
         <CountMarkers
           markers={markers}

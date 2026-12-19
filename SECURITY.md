@@ -18,7 +18,7 @@ User-supplied URLs (scrape, read-in-place, explore, RSS discovery) go through `l
 - Redirects are followed manually (max 5) and **re-checked** at each hop
 - Response bodies are capped (about 2–8 MB depending on kind)
 
-The shared HTTP helpers in `lib/http.ts` use this path, including KEV, weather, flights, and translation.
+The shared HTTP helpers in `lib/http.ts` use this path, including KEV, hazard feeds, and translation.
 
 ### HTTP API
 

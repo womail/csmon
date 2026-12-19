@@ -28,7 +28,6 @@ function asDesk(value: unknown, fallback: BoardFilters["desk"]): BoardFilters["d
     "people",
     "documents",
     "reports",
-    "flights",
     "advisories",
     "patch",
     "feeds",

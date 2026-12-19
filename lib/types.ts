@@ -181,7 +181,6 @@ export const BUILTIN_DESKS = [
   "people",
   "documents",
   "reports",
-  "flights",
   "advisories",
   "patch",
   "feeds",

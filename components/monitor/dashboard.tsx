@@ -25,7 +25,6 @@ import type { TrendRow } from "@/lib/trends";
 import type { StoryCorroboration } from "@/lib/story-corroboration";
 import type { Item, Source, TimeRange } from "@/lib/types";
 import type { EpssScore } from "@/lib/vuln-intel";
-import { uniqueById, type WeatherEvent } from "@/lib/weather";
 import type { NaturalEvent, OutageRow } from "@/lib/hazards";
 
 const LANE_ICON = {
@@ -42,7 +41,6 @@ export function HomeDashboard({
   catalogSources,
   people,
   quakes,
-  weatherEvents = [],
   naturalEvents = [],
   outages = [],
   topic,
@@ -102,7 +100,6 @@ export function HomeDashboard({
   catalogSources: { id: number; name: string; count: number; color: string }[];
   people: PersonRow[];
   quakes: QuakeEvent[];
-  weatherEvents?: WeatherEvent[];
   naturalEvents?: NaturalEvent[];
   outages?: OutageRow[];
   topic: string | null;
@@ -257,7 +254,7 @@ export function HomeDashboard({
 
       <SituationMap
         title="Where coverage relates"
-        markers={homeMarkers(stories, quakes, weatherEvents, naturalEvents, hidden)}
+        markers={homeMarkers(stories, quakes, naturalEvents, hidden)}
         stories={stories}
         onOpenStory={(storyId) => {
           const story = stories.find((row) => row.id === storyId);
@@ -433,38 +430,13 @@ export function HomeDashboard({
         ) : null}
       </details>
 
-      {weatherEvents.length > 0 && !filtered && !weatherHidden ? (
-        <section className="card-tile">
-          <div className="section-kicker">
-            Weather events
-          </div>
-          <div className="mt-2 space-y-1">
-            {uniqueById(weatherEvents).slice(0, 8).map((event) => (
-              <Tip key={`weather-${event.id}`} text={event.hint || "Open the warning"}>
-                <a
-                  href={event.url}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="block rounded px-1 py-1 hover:bg-slate-50"
-                >
-                  <span className="text-[12px] font-medium text-slate-800">{event.title}</span>
-                  <span className="block text-[10px] text-slate-400">
-                    {event.place} · {event.severity}
-                    {event.hint ? ` · ${event.hint}` : ""}
-                  </span>
-                </a>
-              </Tip>
-            ))}
-          </div>
-        </section>
-      ) : null}
       {naturalEvents.length > 0 && !filtered && !weatherHidden ? (
         <section className="card-tile">
           <div className="section-kicker">
             Natural events · NASA EONET
           </div>
           <div className="mt-2 space-y-1">
-            {uniqueById(naturalEvents).slice(0, 6).map((event) => (
+            {naturalEvents.slice(0, 6).map((event) => (
               <Tip key={`eonet-${event.id}`} text="Open the source record">
                 <a
                   href={event.url}
@@ -545,7 +517,6 @@ export function HomeDashboard({
 function homeMarkers(
   stories: Story[],
   quakes: QuakeEvent[],
-  weatherEvents: WeatherEvent[],
   naturalEvents: NaturalEvent[],
   hidden: Set<string>,
 ): MapMarker[] {
@@ -564,21 +535,7 @@ function homeMarkers(
         }))),
     ...(hidden.has("weather")
       ? []
-      : uniqueById(weatherEvents)
-          .filter((event) => event.lat != null && event.lng != null)
-          .slice(0, 16)
-          .map((event) => ({
-            id: `weather-${event.id}`,
-            name: event.place,
-            lat: event.lat as number,
-            lng: event.lng as number,
-            kind: "weather" as const,
-            hint: `${event.severity} · ${event.title}`,
-            at: event.time,
-          }))),
-    ...(hidden.has("weather")
-      ? []
-      : uniqueById(naturalEvents)
+      : naturalEvents
           .filter((event) => event.lat != null && event.lng != null)
           .slice(0, 24)
           .map((event) => ({

@@ -26,7 +26,6 @@ export function deskLabel(desk: Desk, customName?: string) {
     people: "People",
     documents: "Documents",
     reports: "Reports",
-    flights: "Flights",
     advisories: "Advisories",
     patch: "Patch",
     feeds: "Feeds",

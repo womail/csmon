@@ -14,5 +14,4 @@ export const COMMAND_DESKS = [
   "people",
   "documents",
   "reports",
-  "flights",
 ] as const;

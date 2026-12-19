@@ -51,7 +51,7 @@ export function FirstRunChecklist({
     },
     {
       id: "home",
-      label: "Pick home location (weather, map, flights radius)",
+      label: "Pick a home location",
       done: homeDone,
       action: homeDone ? null : (
         <Button size="xs" variant="outline" asChild>

@@ -1,7 +1,7 @@
 import "server-only";
 import { getDb } from "./db";
 
-export type CacheKind = "html" | "json" | "rss" | "kev" | "translate" | "live";
+export type CacheKind = "html" | "json" | "rss" | "kev" | "translate";
 
 /** Expired bodies are kept this long so the next fetch can revalidate with ETag / Last-Modified. */
 const STALE_KEEP_MS = 3 * 24 * 60 * 60 * 1000;
@@ -101,7 +101,6 @@ export const TTL = {
   html: 6 * 60 * 60 * 1000,
   json: 30 * 60 * 1000,
   translate: 7 * 24 * 60 * 60 * 1000,
-  live: 20 * 1000,
 };
 
 /**
@@ -112,7 +111,7 @@ export function cacheClearForRefresh() {
   getDb()
     .prepare(
       `UPDATE fetch_cache SET expires_at = MIN(expires_at, ?)
-       WHERE kind IN ('rss', 'json', 'kev', 'html', 'live')
+       WHERE kind IN ('rss', 'json', 'kev', 'html')
          AND cache_key NOT LIKE 'json:https://api.gdeltproject.org/%'
          AND cache_key NOT LIKE 'meta:%'`,
     )

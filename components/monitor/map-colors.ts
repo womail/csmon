@@ -7,5 +7,4 @@ export const KIND_COLOR: Record<MapMarker["kind"], string> = {
   war: "#b91c1c",
   unrest: "#7c3aed",
   source: "#334155",
-  flight: "#1d4ed8",
 };

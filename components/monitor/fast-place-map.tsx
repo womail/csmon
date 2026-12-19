@@ -44,9 +44,6 @@ export function fitFastMapView(
   };
 }
 
-const PLANE_PATH =
-  "M12 1.4 14 11.2 22 14.2 13.8 14.6 13 22.2 12 20.2 11 22.2 10.2 14.6 2 14.2 10 11.2Z";
-
 export function FastPlaceMap({
   markers,
   focusId,
@@ -170,35 +167,6 @@ export function FastPlaceMap({
         const active = marker.id === focusId;
         const color = KIND_COLOR[marker.kind];
         const r = active ? 8 : 6;
-        if (marker.kind === "flight") {
-          const deg = Number.isFinite(marker.heading) ? Number(marker.heading) : 0;
-          const size = active ? 20 : 16;
-          return (
-            <g key={marker.id}>
-              <circle
-                cx={x}
-                cy={y}
-                r={size / 2 + 4}
-                fill="transparent"
-                className={interactive ? "cursor-pointer" : undefined}
-                onClick={() => onSelect?.(marker.name, marker)}
-              />
-              <g
-                transform={`translate(${x} ${y}) rotate(${deg})`}
-                pointerEvents="none"
-                className={active ? "geo-map-fast-plane is-active" : "geo-map-fast-plane"}
-              >
-                <path
-                  d={PLANE_PATH}
-                  transform={`translate(${-12} ${-12}) scale(${size / 24})`}
-                  fill={color}
-                  stroke={active ? "#0f172a" : "none"}
-                  strokeWidth={active ? 1.5 : 0}
-                />
-              </g>
-            </g>
-          );
-        }
         return (
           <g key={marker.id}>
             <circle

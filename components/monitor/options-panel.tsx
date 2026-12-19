@@ -212,7 +212,7 @@ export function OptionsButton({
                     value={options.homePlace}
                     onChange={(e) => setOptions((o) => ({ ...o, homePlace: e.target.value }))}
                   >
-                    <option value="">World (no 100 km cap)</option>
+                    <option value="">Not set</option>
                     {HOME_CITIES.map((city) => (
                       <option key={city.name} value={city.name}>
                         {city.name}
