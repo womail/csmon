@@ -45,6 +45,10 @@ import { PeopleDesk } from "@/components/monitor/people-desk";
 import { LiveFilterForm } from "@/components/monitor/live-filter-form";
 import { SourceContextMenu } from "@/components/monitor/source-context-menu";
 import { RssLibrary } from "@/components/rss/library";
+import { NewspaperDesk, NEWSPAPER_PAGE } from "@/components/monitor/newspaper-desk";
+import { ProductWatchDesk, type ProductWatchItem } from "@/components/monitor/product-watch-desk";
+import { ArticleOverlay } from "@/components/monitor/article-overlay";
+import { productWatchRows } from "@/lib/product-watch";
 import { PlacePane } from "@/components/monitor/place-pane";
 import { SourcePane } from "@/components/monitor/source-pane";
 const SituationMap = dynamic(
@@ -400,6 +404,9 @@ export function Monitor({
   const [followOpen, setFollowOpen] = useState(true);
   const [skippedFollow, setSkippedFollow] = useState<string[]>([]);
   const [boardItemLimit, setBoardItemLimit] = useState(() => loadOptions().boardItemLimit);
+  const [overlayStory, setOverlayStory] = useState<Story | null>(null);
+  const [productWatch, setProductWatch] = useState<ProductWatchItem[]>([]);
+  const [newspaperLimit, setNewspaperLimit] = useState(NEWSPAPER_PAGE);
   const [triage, setTriage] = useState<TriageState>({ hidden: [], read: [] });
   const [triageUndo, setTriageUndo] = useState<TriageUndo[]>([]);
   const [unreadOnly, setUnreadOnly] = useState(false);
@@ -897,6 +904,14 @@ export function Monitor({
     return [...counts.entries()].sort((a, b) => b[1] - a[1]);
   }, [items]);
 
+  const newspaperTopics = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const item of boardItems) {
+      for (const t of item.topics) counts.set(t, (counts.get(t) ?? 0) + 1);
+    }
+    return [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+  }, [boardItems]);
+
   const places = useMemo(() => {
     const counts = new Map<string, number>();
     for (const item of items) {
@@ -1074,6 +1089,16 @@ export function Monitor({
   }, [rangedItems, rssFeeds]);
   const rssUniqueArticles = useMemo(() => dedupeRssArticles(rssArticles), [rssArticles]);
   const rssLastUpdate = useMemo(() => rssLastFetchedAt(rssFeeds), [rssFeeds]);
+  const watchedProducts = useMemo(
+    () => productWatchRows(productWatch, boardItems),
+    [productWatch, boardItems],
+  );
+
+  useEffect(() => {
+    void json<{ products: ProductWatchItem[] }>("/api/products")
+      .then((data) => setProductWatch(data.products ?? []))
+      .catch(() => setProductWatch([]));
+  }, []);
 
   async function scrape(input: string, mode: "auto" | "rss" | "bsky" = "auto") {
     setBusy(true);
@@ -1905,6 +1930,42 @@ export function Monitor({
     setFocusItem(next.items[0]?.id ?? null);
   }
 
+  function openDeskStory(next: Story) {
+    if (viewDesk === "newspaper" || viewDesk === "products") {
+      setOverlayStory(next);
+      return;
+    }
+    openReader(next);
+  }
+
+  async function addWatchedProduct(name: string) {
+    try {
+      const data = await json<{ products: ProductWatchItem[] }>("/api/products", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name }),
+      });
+      setProductWatch(data.products ?? []);
+      setError(null);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not add product");
+    }
+  }
+
+  async function removeWatchedProduct(id: number) {
+    try {
+      const data = await json<{ products: ProductWatchItem[] }>("/api/products", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ delete: id }),
+      });
+      setProductWatch(data.products ?? []);
+      setError(null);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not remove product");
+    }
+  }
+
   function closeReader() {
     setOpenStory(null);
     setFocusItem(null);
@@ -2185,7 +2246,9 @@ export function Monitor({
     viewDesk !== "sources" &&
     viewDesk !== "home" &&
     viewDesk !== "reports" &&
-    viewDesk !== "feeds";
+    viewDesk !== "feeds" &&
+    viewDesk !== "newspaper" &&
+    viewDesk !== "products";
 
   useEffect(() => {
     if (typeof window === "undefined" || !emptyBoard) return;
@@ -2481,7 +2544,12 @@ export function Monitor({
   const paneSourceId = dossierSourceId && byId.get(dossierSourceId) ? dossierSourceId : openSourceId;
   const showDossierColumn =
     Boolean(dossierRef) || Boolean(panePlace) || (paneSourceId != null && Boolean(byId.get(paneSourceId)));
-  const showFollowRail = viewDesk !== "feeds" && !openStory && !showDossierColumn;
+  const showFollowRail =
+    viewDesk !== "feeds" &&
+    viewDesk !== "newspaper" &&
+    viewDesk !== "products" &&
+    !openStory &&
+    !showDossierColumn;
   const workspaceMultiColumn = openStory || showDossierColumn;
 
   const investigationContextLine =
@@ -2503,7 +2571,11 @@ export function Monitor({
               ? `${peopleTabs.news.length} in the news · ${peopleTabs.orgs.length} organisations · ${peopleTabs.bylines.length} bylines`
               : viewDesk === "documents"
                 ? `${documents.length} reports and advisories`
-                : brief;
+                : viewDesk === "newspaper"
+                  ? `${stories.length} stories · most sources first`
+                  : viewDesk === "products"
+                    ? `${watchedProducts.length} product${watchedProducts.length === 1 ? "" : "s"} with coverage · ${productWatch.length} watched`
+                    : brief;
   const shownIds = new Set(items.map((item) => item.id));
   const hiddenWithoutPlace = place
     ? rangedItems.filter(
@@ -2589,6 +2661,12 @@ export function Monitor({
     } else {
       setQb(emptyQuery());
       setNest([]);
+      if (next === "products") {
+        applyFilters({ ...clearFacets(currentFilters), desk: next });
+        setOpenSourceId(null);
+        setDeskCarry(null);
+        return;
+      }
       setDesk(next);
       const kept = activeFacets.filter((facet) => facet.from !== "desk" && facet.from !== "rule").length;
       if (kept) {
@@ -2597,6 +2675,13 @@ export function Monitor({
       } else setDeskCarry(null);
     }
   }
+
+  useEffect(() => {
+    if (viewDesk !== "products") return;
+    if (!activeFacetKey) return;
+    clearAllFacets();
+    setDeskCarry(null);
+  }, [activeFacetKey, viewDesk]);
 
   function openCompiledReport(id: string) {
     setOpenReportId(id);
@@ -2644,6 +2729,8 @@ export function Monitor({
           advisories: advisoryCount,
           patch: p0,
           feeds: rssFeeds.length,
+          newspaper: stories.length,
+          products: watchedProducts.length,
           sources: enabled.length,
           reports: reports.filter((row) => row.status === "open").length,
         }}
@@ -3274,6 +3361,24 @@ export function Monitor({
           >
             {viewDesk === "feeds" ? (
               <RssLibrary feeds={rssFeeds} articles={rssArticles} />
+            ) : viewDesk === "newspaper" ? (
+              <NewspaperDesk
+                stories={stories}
+                limit={newspaperLimit}
+                topics={newspaperTopics}
+                topic={topic}
+                onTopic={setTopic}
+                onOpen={openDeskStory}
+                onMore={() => setNewspaperLimit((n) => n + NEWSPAPER_PAGE)}
+              />
+            ) : viewDesk === "products" ? (
+              <ProductWatchDesk
+                products={productWatch}
+                rows={watchedProducts}
+                onAdd={(name) => void addWatchedProduct(name)}
+                onRemove={(id) => void removeWatchedProduct(id)}
+                onOpen={(row) => openDeskStory(row.story)}
+              />
             ) : emptyBoard ? (
               <div className="mx-auto max-w-lg px-6 py-20 text-center">
                 <div className="text-lg font-semibold">Start from a desk, not a firehose</div>
@@ -4288,6 +4393,18 @@ export function Monitor({
         busy={busy}
         onComplete={runSetupMonitoring}
       />
+      {overlayStory ? (
+        <ArticleOverlay
+          key={overlayStory.id}
+          story={overlayStory}
+          onClose={() => setOverlayStory(null)}
+          onReadInPlace={() => {
+            const story = overlayStory;
+            setOverlayStory(null);
+            openReader(story);
+          }}
+        />
+      ) : null}
     </div>
   );
 }

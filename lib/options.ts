@@ -26,6 +26,8 @@ export type UserOptions = {
   updateManifestUrl: string;
   /** 0 = off. When set (e.g. 30), refresh enabled RSS layers while the tab is visible (skips GDELT and ACLED). */
   autoRefreshMinutes: number;
+  /** Kept so older saved options still load. Newspaper and Product watch open the article overlay. */
+  articleOpen: "reader" | "overlay";
 };
 
 export const OPTIONS_KEY = "csmon.options";
@@ -46,6 +48,7 @@ export const DEFAULT_OPTIONS: UserOptions = {
   boardItemLimit: DEFAULT_BOARD_ITEM_LIMIT,
   updateManifestUrl: "",
   autoRefreshMinutes: 0,
+  articleOpen: "reader",
 };
 
 export function loadOptions(): UserOptions {
@@ -79,6 +82,7 @@ export function loadOptions(): UserOptions {
       0,
       Math.min(120, Math.round(Number(parsed.autoRefreshMinutes) || 0)),
     );
+    merged.articleOpen = parsed.articleOpen === "overlay" ? "overlay" : "reader";
     return merged;
   } catch {
     return DEFAULT_OPTIONS;

@@ -32,6 +32,8 @@ function asDesk(value: unknown, fallback: BoardFilters["desk"]): BoardFilters["d
     "patch",
     "feeds",
     "sources",
+    "newspaper",
+    "products",
   ].includes(value))
     ? (value as BoardFilters["desk"])
     : fallback;

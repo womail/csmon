@@ -14,8 +14,8 @@ export const DESK_GROUP_LABEL: Record<DeskGroupId, string> = {
 
 /** Built-in desks by rail section (chunking / serial position). */
 export const DESK_GROUP_MEMBERS: Record<DeskGroupId, Desk[]> = {
-  situation: ["home", "brief", "pulse", "weather"],
-  cyber: ["advisories", "patch"],
+  situation: ["home", "brief", "newspaper", "pulse", "weather"],
+  cyber: ["advisories", "patch", "products"],
   tools: ["scan", "people", "documents", "reports", "feeds", "sources"],
 };
 

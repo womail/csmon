@@ -13,6 +13,8 @@ export type ArticleRead = {
   cveIds: string[];
   /** How the main body was extracted from HTML. */
   extractEngine?: "readability" | "cheerio";
+  /** Public image URLs from Open Graph and the article body. */
+  images?: string[];
 };
 
 const NOISE_COPY =

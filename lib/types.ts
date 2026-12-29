@@ -185,6 +185,8 @@ export const BUILTIN_DESKS = [
   "patch",
   "feeds",
   "sources",
+  "newspaper",
+  "products",
 ] as const;
 
 export type BuiltinDesk = (typeof BUILTIN_DESKS)[number];

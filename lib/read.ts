@@ -7,6 +7,7 @@ import { fetchText } from "./http";
 import { cveIdsFromNvdLinks, cveIdsFromText } from "./nvd";
 import { publishDateFromHtml } from "./publish-date";
 import { extractWithReadability } from "./readability-extract";
+import { articleImageUrls } from "./article-images";
 
 export type { ArticleRead } from "./article";
 
@@ -158,5 +159,6 @@ export async function readArticle(url: string): Promise<ArticleRead> {
     related,
     cveIds,
     extractEngine,
+    images: articleImageUrls(html, url),
   };
 }

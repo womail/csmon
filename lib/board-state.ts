@@ -87,6 +87,8 @@ export const DESKS: { id: Desk; label: string; hint: string }[] = [
   { id: "patch", label: "Patch", hint: "CISA KEV" },
   { id: "feeds", label: "Feeds", hint: "RSS by category" },
   { id: "sources", label: "Sources", hint: "Layers and cache" },
+  { id: "newspaper", label: "Newspaper", hint: "Front page of the range" },
+  { id: "products", label: "Product watch", hint: "Coverage of your products" },
 ];
 
 const RANGES = new Set<TimeRange>(["1h", "6h", "24h", "7d", "all"]);

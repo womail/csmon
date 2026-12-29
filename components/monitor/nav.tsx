@@ -11,8 +11,10 @@ import {
   List,
   Newspaper,
   NotebookPen,
+  Package,
   Plus,
   Rss,
+  ScrollText,
   Shield,
   Users,
 } from "lucide-react";
@@ -41,6 +43,8 @@ const ICONS: Record<string, typeof Newspaper> = {
   patch: Shield,
   feeds: Rss,
   sources: Layers,
+  newspaper: ScrollText,
+  products: Package,
 };
 
 function DeskRailItem({

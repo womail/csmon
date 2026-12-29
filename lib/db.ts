@@ -236,6 +236,16 @@ const MIGRATIONS: { name: string; sql: string }[] = [
     name: "012_report_synopsis",
     sql: "",
   },
+  {
+    name: "013_product_watch",
+    sql: `
+      CREATE TABLE IF NOT EXISTS product_watch (
+        id INTEGER PRIMARY KEY,
+        name TEXT NOT NULL UNIQUE COLLATE NOCASE,
+        created_at INTEGER NOT NULL
+      );
+    `,
+  },
 ];
 
 const TOPIC_LOCK_COLUMNS: { table: string; column: string; ddl: string }[] = [

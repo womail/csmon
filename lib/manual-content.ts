@@ -44,7 +44,7 @@ export const MANUAL_SECTIONS: ManualSection[] = [
 
 **Primary chips** (place, topic, rising, 2+ sources) stay visible; **More filters** opens origin, platform, people, and CVEs. **Tune** edits filters as a form with a live item/story preview. **Saved** stores named filters, your default briefing, and watches.
 
-**Brief** clusters items into stories (lowest noise). **Scan** shows every item. **Pulse** lists what is rising vs the prior half-window — use **Brief · N** on a trend row to apply that filter and jump to Brief.
+**Brief** clusters items into stories (lowest noise). **Newspaper** is a white and sepia front page: a world-today map of the leading placed stories, a lead story, then teaser columns, ranked by independent sources. The hamburger on the masthead lists topics only. Click a story or a map callout to open it in a layer over the page, with **×** to close. **Scan** shows every item. **Pulse** lists what is rising vs the prior half-window — use **Brief · N** on a trend row to apply that filter and jump to Brief. **Product watch** lists names you add and the most relevant story for each one. Opening the desk clears board filters. Click a row to open the article in a layer over the list, with **Read in place** if you want the full reader.
 
 Switching a built-in desk clears the **Query builder** (\`qb=\`) so an old rule does not linger. Custom desks keep their saved filters.`,
     figures: [
