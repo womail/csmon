@@ -154,6 +154,7 @@ import { dismissVisit, loadVisits, recordVisit, saveVisits, shouldOfferSave, vie
 import { filterSummaryLine } from "@/lib/investigation-summary";
 import { itemMatchesAnyNest, suggestDeskFacets } from "@/lib/desk-nests";
 import { rssFeedCategory } from "@/lib/rss-library";
+import { dedupeRssArticles, rssLastFetchedAt } from "@/lib/rss-dedupe";
 import { activeFilterCount, deskLabel as investigationDeskLabel } from "@/lib/investigation-summary";
 import { loadMyBriefing, type MyBriefingProfile } from "@/lib/briefing-profile";
 import {
@@ -1053,6 +1054,7 @@ export function Monitor({
           name: source.name,
           category: rssFeedCategory(source),
           url: source.feedUrl ?? source.url,
+          lastFetchedAt: source.lastFetchedAt,
         }))
         .sort((a, b) => a.category.localeCompare(b.category) || a.name.localeCompare(b.name)),
     [state.sources],
@@ -1070,6 +1072,8 @@ export function Monitor({
         publishedAt: item.publishedAt,
       }));
   }, [rangedItems, rssFeeds]);
+  const rssUniqueArticles = useMemo(() => dedupeRssArticles(rssArticles), [rssArticles]);
+  const rssLastUpdate = useMemo(() => rssLastFetchedAt(rssFeeds), [rssFeeds]);
 
   async function scrape(input: string, mode: "auto" | "rss" | "bsky" = "auto") {
     setBusy(true);
@@ -2490,7 +2494,11 @@ export function Monitor({
             ? `Filtered to ${[platform, topic, place].filter(Boolean).join(" · ")}`
             : "Weather · quakes · war · unrest · click Ireland or a topic to filter"
           : viewDesk === "feeds"
-              ? `${rssFeeds.length} RSS feeds · ${rssArticles.length} titles in this window`
+              ? `${rssFeeds.length} RSS feeds · ${rssUniqueArticles.length} titles in this window${
+                  rssLastUpdate.latest
+                    ? ` · last update ${new Date(rssLastUpdate.latest).toISOString().slice(0, 16).replace("T", " ")} UTC`
+                    : ""
+                }`
             : viewDesk === "people"
               ? `${peopleTabs.news.length} in the news · ${peopleTabs.orgs.length} organisations · ${peopleTabs.bylines.length} bylines`
               : viewDesk === "documents"

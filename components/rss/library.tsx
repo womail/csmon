@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { dedupeRssArticles, rssLastFetchedAt } from "@/lib/rss-dedupe";
 
 /**
  * RSS reader pane. This folder does not import the monitor, the database, or
@@ -11,6 +12,7 @@ export type RssFeedRow = {
   name: string;
   category: string;
   url: string;
+  lastFetchedAt?: number | null;
 };
 
 export type RssArticleRow = {
@@ -20,6 +22,7 @@ export type RssArticleRow = {
   summary: string;
   url: string;
   publishedAt: number | null;
+  copies?: number;
 };
 
 function plainText(value: string) {
@@ -42,6 +45,14 @@ function when(publishedAt: number | null) {
   const hours = String(date.getUTCHours()).padStart(2, "0");
   const minutes = String(date.getUTCMinutes()).padStart(2, "0");
   return `${date.getUTCDate()} ${MONTHS[date.getUTCMonth()]} ${hours}:${minutes} UTC`;
+}
+
+function whenFull(ts: number | null) {
+  if (!ts) return "";
+  const date = new Date(ts);
+  const hours = String(date.getUTCHours()).padStart(2, "0");
+  const minutes = String(date.getUTCMinutes()).padStart(2, "0");
+  return `${date.getUTCDate()} ${MONTHS[date.getUTCMonth()]} ${date.getUTCFullYear()} ${hours}:${minutes} UTC`;
 }
 
 function categoryWithTitles(
@@ -87,12 +98,21 @@ export function RssLibrary({
   const visibleFeeds = categories.find(([name]) => name === category)?.[1] ?? [];
   const activeFeeds = feedId == null ? visibleFeeds : visibleFeeds.filter((feed) => feed.id === feedId);
   const feedIds = new Set(activeFeeds.map((feed) => feed.id));
-  const titles = articles
-    .filter((article) => feedIds.has(article.feedId))
-    .sort((a, b) => (b.publishedAt ?? 0) - (a.publishedAt ?? 0));
+  const titles = useMemo(() => {
+    const visible = categories.find(([name]) => name === category)?.[1] ?? [];
+    const active = feedId == null ? visible : visible.filter((feed) => feed.id === feedId);
+    const ids = new Set(active.map((feed) => feed.id));
+    return dedupeRssArticles(articles.filter((article) => ids.has(article.feedId))).sort(
+      (a, b) => (b.publishedAt ?? 0) - (a.publishedAt ?? 0),
+    );
+  }, [articles, categories, category, feedId]);
   const article = titles.find((row) => row.id === articleId) ?? titles[0] ?? null;
   const articleFeed = article ? feeds.find((feed) => feed.id === article.feedId) : null;
   const body = article ? plainText(article.summary) : "";
+  const lastUpdate = rssLastFetchedAt(feeds, feedIds);
+  const lastUpdateLabel = lastUpdate.latest
+    ? `Last update ${whenFull(lastUpdate.latest)}`
+    : "Last update: not yet";
 
   if (feeds.length === 0) {
     return (
@@ -107,7 +127,17 @@ export function RssLibrary({
   }
 
   return (
-    <div className="flex h-[calc(100vh-7.5rem)] min-h-[28rem] overflow-x-auto bg-white">
+    <div className="flex h-[calc(100vh-7.5rem)] min-h-[28rem] flex-col bg-white">
+      <div className="flex items-baseline justify-between gap-3 border-b border-slate-200 px-3 py-2">
+        <p className="text-[12px] text-slate-600">{lastUpdateLabel}</p>
+        <p className="text-[11px] text-slate-400">
+          {titles.length} title{titles.length === 1 ? "" : "s"}
+          {lastUpdate.missing
+            ? ` · ${lastUpdate.missing} feed${lastUpdate.missing === 1 ? "" : "s"} not fetched yet`
+            : ""}
+        </p>
+      </div>
+      <div className="flex min-h-0 flex-1 overflow-x-auto">
       <section className="w-52 shrink-0 overflow-y-auto border-r border-slate-200">
         <div className="px-3 pt-3 pb-1 text-[10px] font-semibold tracking-wide text-slate-400 uppercase">
           Categories
@@ -170,7 +200,10 @@ export function RssLibrary({
                 onClick={() => setArticleId(row.id)}
               >
                 <span className="block text-[13px] leading-snug font-medium text-slate-800">{row.title}</span>
-                <span className="mt-0.5 block text-[10px] text-slate-400">{when(row.publishedAt)}</span>
+                <span className="mt-0.5 block text-[10px] text-slate-400">
+                  {when(row.publishedAt)}
+                  {row.copies > 1 ? ` · ${row.copies} copies` : ""}
+                </span>
               </button>
             );
           })
@@ -182,6 +215,7 @@ export function RssLibrary({
             <p className="text-[11px] text-slate-500">
               {articleFeed?.name ?? "Feed"}
               {article.publishedAt ? ` · ${when(article.publishedAt)}` : ""}
+              {article.copies && article.copies > 1 ? ` · ${article.copies} copies folded` : ""}
             </p>
             <h1 className="mt-2 text-[22px] leading-snug font-semibold text-slate-900">{article.title}</h1>
             {body ? (
@@ -202,6 +236,7 @@ export function RssLibrary({
           <p className="text-[13px] text-slate-500">Pick a title.</p>
         )}
       </article>
+      </div>
     </div>
   );
 }
