@@ -14,11 +14,16 @@ function stamp(article: RssDedupeArticle) {
   return article.publishedAt ?? 0;
 }
 
-function richer(a: RssDedupeArticle, b: RssDedupeArticle) {
+function richer<T extends RssDedupeArticle>(a: T, b: T) {
   const time = stamp(b) - stamp(a);
   if (time !== 0) return time > 0 ? b : a;
   if (b.summary.length !== a.summary.length) return b.summary.length > a.summary.length ? b : a;
   return a.id <= b.id ? a : b;
+}
+
+/** Spreading a generic T does not prove the result is still T. */
+function withCopies<T extends RssDedupeArticle>(article: T, copies: number): T & { copies: number } {
+  return { ...article, copies } as T & { copies: number };
 }
 
 /**
@@ -37,11 +42,11 @@ export function dedupeRssArticles<T extends RssDedupeArticle>(articles: T[]): (T
     if (hit != null) {
       const current = kept[hit]!;
       const winner = richer(current, article);
-      kept[hit] = { ...winner, copies: current.copies + 1 };
+      kept[hit] = withCopies(winner, current.copies + 1);
       continue;
     }
     const index = kept.length;
-    kept.push({ ...article, copies: article.copies && article.copies > 1 ? article.copies : 1 });
+    kept.push(withCopies(article, article.copies && article.copies > 1 ? article.copies : 1));
     if (url) byUrl.set(url, index);
   }
 
